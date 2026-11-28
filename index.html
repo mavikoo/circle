@@ -111,11 +111,28 @@ ul{list-style:none;margin:0;padding:0}
         <li><strong>Kapüşonlular</strong> 2 saniye içinde aynı tuşa basmalı. Sola/sağa komutunda Maviko yerinde 3 tur döner, kapüşonlular dönerek çemberin çeyreği kadar ilerler. Ulu komutunda herkes başını kaldırıp ulur.</li>
         <li><strong>Yanlış tuşa basan ya da geç kalan</strong> 5 saniye kırmızı ateşle kaplanır ve kıpırdayamaz.</li>
         <li>Maviko ayrılırsa sıradaki en eski oyuncu Maviko olur.</li>
+        <li>Ayrı bir oda açmak için linkin sonuna <strong>#oda-adi</strong> ekle; aynı linki açanlar aynı odada oynar.</li>
       </ul>
     </section>
   </div>
 </div>
 
+<script>
+/* ============================================================
+   FIREBASE AYARLARI — GitHub'da çok oyunculu oynamak için
+   Firebase konsolundaki "firebaseConfig" değerlerini buraya yapıştır.
+   Boş kalırsa oyun pratik modunda (botlarla) açılır.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBR_hokwYfIyct-idojL5mxBTixyC9s17s",
+  authDomain: "circle-1a54d.firebaseapp.com",
+  databaseURL: "https://circle-1a54d-default-rtdb.firebaseio.com",
+  projectId: "circle-1a54d",
+  storageBucket: "circle-1a54d.firebasestorage.app",
+  messagingSenderId: "226183297846",
+  appId: "1:226183297846:web:0092551e21702c76b2d197"
+};
+</script>
 <script>
 {
 /* ---------- sprite'lar ---------- */
@@ -175,7 +192,7 @@ $('dlgForm').onsubmit=e=>{
   const taken=ps.map(p=>p.presence.slot).filter(s=>typeof s==='number');
   let best=4,bestD=-1;
   for(let i=0;i<SLOTS;i++){const s=(4+i)%SLOTS;const d=taken.length?Math.min(...taken.map(t=>{const x=Math.abs(t-s)%SLOTS;return Math.min(x,SLOTS-x);})):99;if(d>bestD){bestD=d;best=s;}}
-  setPres({j:Math.max(Date.now(),maxJ+1),nick,slot:best,burn:null,act:null,res:null,cmd:null});
+  setPres({j:Math.max(room&&room.now?room.now():Date.now(),maxJ+1),nick,slot:best,burn:null,act:null,res:null,cmd:null});
 };
 $('leaveBtn').onclick=()=>{setPres({j:null,slot:null,burn:null,act:null,res:null,cmd:null});bots=[];win=null;burnUntil=0;};
 $('botBtn').onclick=()=>{
@@ -502,12 +519,41 @@ fit.observe(stage);
 
 $('sndBtn').onclick=()=>{initAudio();setSound(!AU.on);};setSound(AU.on);
 /* ---------- oda bağlantısı ---------- */
+const ROOM=(location.hash.slice(1).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24))||'ana';
+const FBV='10.12.2';
+async function firebaseRoom(cfg,name){
+  const A=await import('https://www.gstatic.com/firebasejs/'+FBV+'/firebase-app.js');
+  const D=await import('https://www.gstatic.com/firebasejs/'+FBV+'/firebase-database.js');
+  const db=D.getDatabase(A.initializeApp(cfg));
+  const pid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  const base=D.ref(db,'rooms/'+name+'/players'),me=D.child(base,pid);
+  let list=Object.freeze([]),cur={},conn=false,offset=0;const pcb=[],ccb=[];
+  D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;});
+  D.onValue(D.ref(db,'.info/connected'),s=>{conn=!!s.val();ccb.forEach(f=>f(conn));
+    if(conn){D.onDisconnect(me).remove().catch(()=>{});D.set(me,{...cur,on:1}).catch(()=>{});}});
+  D.onValue(base,s=>{const v=s.val()||{};
+    list=Object.freeze(Object.keys(v).map(k=>({peer:k,sameTab:k===pid,isMe:k===pid,presence:(v[k]&&typeof v[k]==='object')?v[k]:{}})));
+    pcb.forEach(f=>f({peers:list}));});
+  addEventListener('pagehide',()=>{D.set(me,null).catch(()=>{});});
+  return{
+    peers:()=>list,
+    presence(patch){for(const k in patch){if(patch[k]===null)delete cur[k];else cur[k]=patch[k];}return D.update(me,{...patch,on:1});},
+    onConnection(f){ccb.push(f);setTimeout(()=>f(conn),0);return()=>{};},
+    onPeers(f){pcb.push(f);return()=>{};},
+    now:()=>Date.now()+offset,
+    kind:'firebase'};
+}
 (async()=>{
-  try{room=window.claude&&await window.claude.use('room');}catch(e){room=null;}
-  if(!room){$('net').textContent='Çevrimdışı: pratik modu (botlarla)';return;}
+  const off='Çevrimdışı: pratik modu (botlarla)';
+  try{if(window.claude&&window.claude.use)room=await window.claude.use('room');}catch(e){room=null;}
+  if(!room&&typeof FIREBASE_CONFIG==='object'&&FIREBASE_CONFIG.databaseURL){
+    $('net').textContent='Sunucuya bağlanıyor…';
+    try{room=await firebaseRoom(FIREBASE_CONFIG,ROOM);}catch(e){console.warn('Firebase bağlanamadı',e);room=null;}}
+  if(!room){$('net').textContent=off;return;}
+  const label=room.kind==='firebase'?'Çevrimiçi · oda: '+ROOM:'Çevrimiçi · aynı linki açan herkes burada';
   room.presence({...myPres}).catch(()=>{});
-  const conn=room.onConnection(c=>{$('net').textContent=c?'Çevrimiçi · aynı linki açan herkes burada':'Bağlantı bekleniyor…';},()=>{$('net').textContent='Çevrimdışı: pratik modu (botlarla)';room=null;});
-  const pw=room.onPeers(()=>{},()=>{});
+  room.onConnection(c=>{$('net').textContent=c?label:'Bağlantı bekleniyor…';},()=>{$('net').textContent=off;room=null;});
+  room.onPeers(()=>{},()=>{});
 })();
 }
 </script>
