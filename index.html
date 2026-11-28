@@ -582,6 +582,24 @@ function balcony(t){
   g.fillStyle='#5a4796';g.fillRect(bx-17,by-1,34,2);g.fillStyle='#0a0712';g.fillRect(bx-17,by+1,34,1);
   for(const cx of[bx-13,bx+12]){for(let k=0;k<4;k++){g.fillStyle=k%2?'#2e2250':'#3a2a5e';g.fillRect(cx-(3-k),by+2+k,(3-k)*2+1,1);}}
 }
+function crescent(cx,cy,r,s,ph){
+  softGlow(cx,cy,r+5,'#5a4410',.5+.2*Math.sin(s*1.5+ph*2));
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y),d2=Math.hypot(x-r*.55,y-r*.25);
+    if(d<=r&&d2>r*.82){g.fillStyle=d>r-1?'#7a5410':(x<-r*.3?'#fff1a8':'#ffc21f');g.fillRect(cx+x,cy+y,1,1);}}}
+function candelabra(x,y,big,s){
+  const G='#d9a441',Hh='#ffe27a',D='#7a5410',P=(a,b,c)=>{g.fillStyle=c;g.fillRect(a,b,1,1);},R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(a,b,w,h);};
+  const hgt=big?18:14,arm=big?8:6,top=y-hgt;
+  softGlow(x,top-2,big?12:9,'#4a3008',.55+.15*Math.sin(s*7+x));
+  shadow(x,y+1,10);
+  R(x-4,y-1,9,2,D);R(x-3,y-2,7,1,G);R(x-2,y-3,5,1,Hh);
+  R(x,top+2,1,hgt-4,G);P(x+1,top+4,D);R(x-1,y-8,3,2,G);P(x-1,y-8,Hh);R(x-1,top+6,3,1,G);
+  R(x-arm,top+2,arm*2+1,1,G);P(x-arm,top+2,Hh);
+  const holders=big?[-arm,-arm+4,arm-4,arm]:[-arm,0,arm];
+  holders.forEach(dx=>{R(x+dx,top,1,2,G);R(x+dx-1,top-1,3,1,D);R(x+dx,top-4,1,3,'#efe6d0');
+    const fl=Math.sin(s*13+dx*1.7+x)+Math.sin(s*19+dx);P(x+dx+(fl<-1.2?-1:0),top-5,'#ffffff');P(x+dx,top-6,'#ffd84a');if(fl>.3)P(x+dx,top-7,'#ff8a1a');});
+  if(big){crescentSmall(x,top-3);}
+}
+function crescentSmall(cx,cy){const r=3;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y),d2=Math.hypot(x-1.6,y-.8);if(d<=r&&d2>2.4){g.fillStyle=x<0?'#fff1a8':'#ffc21f';g.fillRect(cx+x,cy+y,1,1);}}}
 function floor(t){
   const s=t/1000;g.drawImage(bgStatic.c,0,0);
   const pulse=.5+.5*Math.sin(s*1.6);
@@ -604,7 +622,12 @@ function floor(t){
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2+s*.25,gx=Math.round(CX+Math.cos(a)*62)-1,gy=Math.round(oy+Math.sin(a)*29.5*KR)-1,gl=GLYPH[i%GLYPH.length];
     g.fillStyle=(i+Math.floor(s*3))%5===0?'#ffd84a':'#c9a2ff';gl.forEach((v,k)=>{if(v)g.fillRect(gx+k%3,gy+Math.floor(k/3),1,1);});}
   const pts=[...Array(8)].map((_,i)=>{const a=i/8*Math.PI*2-s*.15;return[CX+Math.cos(a)*55,oy+Math.sin(a)*26.5*KR];});
-  for(let i=0;i<8;i++){const p=pts[i],q=pts[(i+3)%8];line(p[0],p[1],q[0],q[1],'#4b1fa0');}
+  {const sp=.5+.5*Math.sin(s*2.2);
+   for(let i=0;i<8;i++){const p=pts[i],q=pts[(i+3)%8];line(p[0],p[1]+1,q[0],q[1]+1,'#7a4a00');}
+   for(let i=0;i<8;i++){const p=pts[i],q=pts[(i+3)%8];line(p[0],p[1],q[0],q[1],sp>.7?'#ffe27a':'#ffc21f');}
+   for(let i=0;i<8;i++){const p=pts[i],q=pts[(i+3)%8],f=(s*.45+i/8)%1;g.fillStyle='#ffffff';g.fillRect(Math.round(p[0]+(q[0]-p[0])*f),Math.round(p[1]+(q[1]-p[1])*f),2,1);}
+   pts.forEach(([px,py],i)=>{px=Math.round(px);py=Math.round(py);softGlow(px,py,4,'#8a5a00',.6+.3*Math.sin(s*3+i));g.fillStyle='#fff6c8';g.fillRect(px,py,1,1);});
+   softGlow(CX,oy,9,'#5a3a00',.45+.2*sp);}
   // gül pencereden ışık huzmesi
   if(WALL>40){bigEye(t);const wy=eyeY(),a=.045+.03*Math.sin(s*.6);g.globalAlpha=a;g.fillStyle='#b9a2ff';
     g.beginPath();g.moveTo(CX-7,wy+6);g.lineTo(CX+7,wy+6);g.lineTo(CX+46,oy+10);g.lineTo(CX-46,oy+10);g.closePath();g.fill();
@@ -623,6 +646,10 @@ function floor(t){
     for(let q=0;q<fh;q++){g.fillStyle=q===0?'#ffffff':q===fh-1?'#ff8a1a':'#ffd84a';g.fillRect(fx,my-hh-2-q,1,1);}}
   // oyuncu yerleri
   for(let k=0;k<SLOTS;k++){const a=slotAng(k);g.fillStyle=k%2?'#5a3aa0':'#8a4dff';g.fillRect(Math.round(CX+Math.cos(a)*RX)-1,Math.round(CY+Math.sin(a)*RY),3,1);}
+  // şamdanlar ve hilaller
+  candelabra(CX-30,WALL+4,true,s);candelabra(CX+30,WALL+4,true,s);
+  {const by=Math.min(H-14,Math.round(CY+RY+22));candelabra(34,by,false,s);candelabra(206,by,false,s);}
+  {const cy=Math.round(WALL*(WALL>80?.55:.26));crescent(84,cy,6,s,0);crescent(156,cy,6,s,1);}
   // mangallar
   BRAZ.forEach((b,i)=>{const w=b.big?13:11;
     g.fillStyle='#0a0712';g.fillRect(b.x-w/2-1|0,b.y-1,w+2,5);g.fillStyle='#4b3a86';g.fillRect(b.x-(w>>1),b.y-1,w,1);g.fillStyle='#2e2250';g.fillRect(b.x-(w>>1),b.y,w,2);g.fillStyle='#1d1533';g.fillRect(b.x-1,b.y+2,3,3);
