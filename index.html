@@ -72,6 +72,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .lobby input{font:16px "Pixelify Sans",sans-serif;background:#120c20;color:var(--ink);border:3px solid var(--edge);padding:10px 12px;min-height:48px;flex:1 1 160px}
 .btn{flex-direction:row;min-height:48px;padding:8px 16px;background:var(--blue);border-bottom-color:#1d4590}
 .btn.ghost{background:#2c1f4d;border-bottom-color:#140d26}
+.chatb{position:relative}.chatb[aria-expanded=true]{background:var(--blue)}
+#chatBadge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:#1a1229;font:11px/18px "Pixelify Sans",sans-serif;text-align:center}
+#chat{position:absolute;right:10px;top:12%;width:min(300px,72%);height:min(62%,340px);display:flex;flex-direction:column;z-index:6;
+  background:rgba(14,9,28,.62);border:2px solid rgba(201,162,255,.45);box-shadow:0 0 24px #6a2bd955;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#chat[hidden]{display:none}
+#chatLog{flex:1;overflow-y:auto;padding:8px 10px;font-size:14px;line-height:1.4;overscroll-behavior:contain}
+#chatLog .cm{margin:0 0 5px;overflow-wrap:anywhere}#chatLog .cm b{font-weight:600;color:#c9a2ff;margin-right:6px}
+#chatLog .cm.cat b{color:#8fc0ff}#chatLog .cm.me b{color:var(--gold)}#chatLog .cnote{color:var(--mute);margin:0 0 6px;font-size:13px}
+#chatForm{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(201,162,255,.3)}
+#chatIn{flex:1;min-width:0;font:16px "Pixelify Sans",sans-serif;background:rgba(18,12,32,.8);color:var(--ink);border:2px solid var(--edge);padding:6px 8px;min-height:40px}
+#chatForm .btn{min-height:40px;padding:6px 10px;font-size:10px}
+.bub{position:absolute;transform:translate(-50%,calc(-100% - 20px));max-width:150px;width:max-content;background:rgba(239,233,255,.94);color:#1a1229;font:13px/1.25 "Pixelify Sans",sans-serif;padding:3px 7px;pointer-events:none;z-index:2;overflow-wrap:anywhere}
+.bub::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;border:4px solid transparent;border-top-color:rgba(239,233,255,.94);border-bottom:0}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:28px}
 @media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
@@ -112,7 +125,9 @@ ul{list-style:none;margin:0;padding:0}
   .pad button{min-height:62px;background:rgba(44,31,77,.38);border:1px solid rgba(201,162,255,.35);border-bottom:4px solid rgba(20,13,38,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);color:#fff}
   .pad button small{color:#efe7ff}
   .pad button.on,.pad button:active{background:rgba(61,123,224,.7)}
-  .grid{padding:14px 10px 24px;margin-top:0}}
+  .grid{padding:14px 10px 24px;margin-top:0}
+  #chat{left:8px;right:8px;width:auto;top:auto;bottom:156px;height:40%;background:rgba(14,9,28,.55);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .lobby .chatb[aria-expanded=true]{background:rgba(61,123,224,.75)}}
 </style>
 </head>
 <body>
@@ -124,6 +139,8 @@ ul{list-style:none;margin:0;padding:0}
 
   <div class="cab">
     <div id="stage"><canvas id="scene" width="240" height="180" aria-label="Oyun sahnesi"></canvas><div id="banner"></div><div id="tags"></div><div id="winMsg" hidden>AYİN BAŞARILI!</div>
+      <div id="chat" hidden role="dialog" aria-label="Sohbet"><div id="chatLog" aria-live="polite"><p class="cnote">Mesajlar burada görünür.</p></div>
+        <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"><button class="btn" type="submit">Gönder</button></form></div>
       <div class="dlgwrap" id="dlg" hidden>
       <div class="warn" role="note"><span class="flm" aria-hidden="true"></span><p>Maviko'nun dediklerini <b>2 saniye</b> içinde yap, yoksa <b>yanarsın!</b></p></div>
       <form class="dlg" id="dlgForm">
@@ -140,6 +157,7 @@ ul{list-style:none;margin:0;padding:0}
       <button class="btn" id="joinBtn">Oyuna katıl</button>
       <button class="btn ghost" id="botBtn" hidden>Pratik botları</button>
       <button class="btn ghost" id="leaveBtn" hidden>Ayrıl</button>
+      <button class="btn ghost chatb" id="chatBtn" aria-expanded="false" aria-controls="chat">Sohbet<span id="chatBadge" hidden></span></button>
     </div>
     <div class="pad" role="group" aria-label="Komutlar">
       <button data-c="left">◀<small>Sola<span class="k"> · A</span></small></button>
@@ -259,6 +277,11 @@ $('dlgForm').onsubmit=e=>{
   for(let i=0;i<SLOTS;i++){const s=(BOTTOM+i)%SLOTS;const d=taken.length?Math.min(...taken.map(t=>{const x=Math.abs(t-s)%SLOTS;return Math.min(x,SLOTS-x);})):99;if(d>bestD){bestD=d;best=s;}}
   setPres({j:Math.max(room&&room.now?room.now():Date.now(),maxJ+1),nick,slot:best,burn:null,act:null,res:null,cmd:null});
 };
+$('chatBtn').onclick=()=>setChat(!chatOpen);
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();setChat(false);$('chatBtn').focus();}});
+$('chatForm').onsubmit=e=>{e.preventDefault();const inp=$('chatIn'),text=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!text)return;
+  if(typeof myPres.j!=='number'){inp.value='';inp.placeholder='Yazmak için önce oyuna katıl';return;}
+  const n=performance.now();if(n-lastSend<700)return;lastSend=n;myMsgN++;setPres({msg:{n:myMsgN,t:text,at:NOW()}});inp.value='';};
 $('leaveBtn').onclick=()=>{setPres({j:null,slot:null,burn:null,act:null,res:null,cmd:null});bots=[];win=null;burnUntil=0;};
 $('botBtn').onclick=()=>{
   if(bots.length){bots=[];return;}
@@ -346,6 +369,7 @@ function sfx(kind,key){
     [62,66,69,74,78,81,86].forEach((m,i)=>[[1,.07,2.6],[2.76,.025,1.2]].forEach(([mm,v,d])=>osc('sine',NOTE(m)*mm,t0+i*.13,d,v,AU.sfx)));
     [[220,'a'],[277,'a'],[330,'o']].forEach(([f,v])=>voice({f0:[[0,f],[2.4,f*1.01]],vow:[[0,v],[2.4,'a']],dur:2.6,vol:.45,vib:5}));
     whoosh(2.5,.18,800,5000);}
+  else if(kind==='chat'){osc('sine',880,AU.ctx.currentTime+.01,.12,.06,AU.sfx);osc('sine',1320,AU.ctx.currentTime+.07,.14,.05,AU.sfx);}
   else if(kind==='thunder'){const ac=AU.ctx,t0=ac.currentTime+.01;
     const n1=ac.createBufferSource(),h1=ac.createBiquadFilter(),g1=ac.createGain();n1.buffer=AU.noise;h1.type='highpass';h1.frequency.value=900;
     g1.gain.setValueAtTime(1.2,t0);g1.gain.exponentialRampToValueAtTime(.001,t0+.18);n1.connect(h1);h1.connect(g1);g1.connect(AU.sfx);n1.start(t0);n1.stop(t0+.2);
@@ -653,13 +677,29 @@ function overlay(t){
   for(let i=BURSTS.length-1;i>=0;i--){const b=BURSTS[i],p=(t-b.t0)/380;if(p>1){BURSTS.splice(i,1);continue;}burst(b.x,b.y,p);}
 }
 let PX=3;const TAGS=[],tagEls=new Map();
+const bubbles=new Map(),bubEls=new Map(),chatSeen=new Map();let chatOpen=false,unread=0,lastSend=0,myMsgN=0;
+function addMsg(name,text,cls){const log=$('chatLog'),p=document.createElement('p');p.className='cm '+cls;const b=document.createElement('b');b.textContent=name;const sp=document.createElement('span');sp.textContent=text;p.append(b,sp);
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<40;log.append(p);while(log.children.length>80)log.firstChild.remove();if(near||cls.includes('me'))log.scrollTop=log.scrollHeight;
+  if(!chatOpen){unread++;const bd=$('chatBadge');bd.textContent=unread>9?'9+':String(unread);bd.hidden=false;}}
+function chatPoll(ps){ps.forEach((p,i)=>{const m=p.presence.msg,key=p.peer,ok=m&&typeof m.n==='number'&&typeof m.t==='string';
+  if(!chatSeen.has(key)){chatSeen.set(key,ok?m.n:null);if(!(ok&&typeof m.at==='number'&&NOW()-m.at<20000))return;}else if(!ok||chatSeen.get(key)===m.n)return;chatSeen.set(key,m.n);
+  const text=String(m.t).slice(0,120),name=clean(p.presence.nick)||'Biri';addMsg(name,text,(i===0?'cat ':'')+(p.sameTab?'me':''));
+  bubbles.set(i===0?'cat':key,{text,until:performance.now()+5000});if(!p.sameTab)sfx('chat','cat');});}
+function setChat(open){chatOpen=open;$('chat').hidden=!open;$('chatBtn').setAttribute('aria-expanded',open?'true':'false');
+  if(open){unread=0;$('chatBadge').hidden=true;const log=$('chatLog');log.scrollTop=log.scrollHeight;if(matchMedia('(pointer:fine)').matches)$('chatIn').focus();}}
 function renderTags(){const box=$('tags'),ox=cv.offsetLeft,oy=cv.offsetTop,seen=new Set();
   {const bt=Math.round(oy+WALL*PX+8)+'px',bn=$('banner');if(bn.style.top!==bt)bn.style.top=bt;}
   TAGS.forEach(tg=>{seen.add(tg.key);let el=tagEls.get(tg.key);
     if(!el){el=document.createElement('div');tagEls.set(tg.key,el);box.append(el);}
     if(el.textContent!==tg.name)el.textContent=tg.name;const c='tag '+tg.cls;if(el.className!==c)el.className=c;
     el.style.left=(ox+tg.x*PX)+'px';el.style.top=(oy+tg.y*PX)+'px';});
-  tagEls.forEach((el,k)=>{if(!seen.has(k)){el.remove();tagEls.delete(k);}});TAGS.length=0;}
+  tagEls.forEach((el,k)=>{if(!seen.has(k)){el.remove();tagEls.delete(k);}});
+  const nowMs=performance.now(),bseen=new Set();
+  TAGS.forEach(tg=>{const b=bubbles.get(tg.key);if(!b||b.until<nowMs)return;bseen.add(tg.key);let el=bubEls.get(tg.key);
+    if(!el){el=document.createElement('div');el.className='bub';bubEls.set(tg.key,el);box.append(el);}
+    if(el.textContent!==b.text)el.textContent=b.text;el.style.left=(ox+tg.x*PX)+'px';el.style.top=(oy+tg.y*PX)+'px';});
+  bubEls.forEach((el,k)=>{if(!bseen.has(k)){el.remove();bubEls.delete(k);}});
+  TAGS.length=0;}
 function notes(x,top,p,t){const U=[1,0,1,1,0,1,1,1,1];
   for(let j=0;j<3;j++){const q=(p*1.6+j/3)%1,yy=Math.round(top-3-q*18),xx=Math.round(x-1+Math.sin(t/180+j*2)*3+(j-1)*3);
     if(q>.85&&Math.floor(t/80)%2)continue;g.fillStyle=j%2?'#c9a2ff':'#ffd84a';U.forEach((v,k)=>{if(v)g.fillRect(xx+k%3,yy+Math.floor(k/3),1,1);});}}
@@ -837,6 +877,7 @@ function frame(t){
   draw.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   overlay(t);
   renderTags();
+  chatPoll(ps);
   ui(ps,cat,me,iAmCat,ents,now);
   requestAnimationFrame(frame);
 }
