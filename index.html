@@ -126,7 +126,7 @@ ul{list-style:none;margin:0;padding:0}
   .pad button small{color:#efe7ff}
   .pad button.on,.pad button:active{background:rgba(61,123,224,.7)}
   .grid{padding:14px 10px 24px;margin-top:0}
-  #chat{left:auto;right:8px;width:62%;top:auto;bottom:156px;height:32%;background:rgba(14,9,28,.55);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  #chat{left:auto;right:8px;width:62%;top:76px;bottom:auto;height:min(30%,230px);background:rgba(14,9,28,.55);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
   .lobby .chatb[aria-expanded=true]{background:rgba(61,123,224,.75)}
   #chatLog{font-size:13px;padding:6px 8px}#chatForm{padding:5px;gap:5px}#chatIn{min-height:36px;padding:4px 6px}#chatForm .btn{min-height:36px;padding:4px 8px;font-size:9px}}
 </style>
@@ -279,6 +279,10 @@ $('dlgForm').onsubmit=e=>{
   setPres({j:Math.max(room&&room.now?room.now():Date.now(),maxJ+1),nick,slot:best,burn:null,act:null,res:null,cmd:null});
 };
 $('chatBtn').onclick=()=>setChat(!chatOpen);
+{let keepY=0;const hold=()=>{if(!MP.matches&&!matchMedia('(pointer:coarse)').matches)return;keepY=window.scrollY;
+  const fix=()=>{if(Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY);};[0,60,180,350,600].forEach(d=>setTimeout(fix,d));};
+ $('chatIn').addEventListener('focus',hold);
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===$('chatIn')){window.scrollTo(0,keepY);}});}
 $('chatIn').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();setChat(false);$('chatBtn').focus();}});
 $('chatForm').onsubmit=e=>{e.preventDefault();const inp=$('chatIn'),text=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!text)return;
   if(typeof myPres.j!=='number'){inp.value='';inp.placeholder='Yazmak için önce oyuna katıl';return;}
@@ -687,7 +691,7 @@ function chatPoll(ps){ps.forEach((p,i)=>{const m=p.presence.msg,key=p.peer,ok=m&
   const text=String(m.t).slice(0,120),name=clean(p.presence.nick)||'Biri';addMsg(name,text,(i===0?'cat ':'')+(p.sameTab?'me':''));
   bubbles.set(i===0?'cat':key,{text,until:performance.now()+5000});if(!p.sameTab)sfx('chat','cat');});}
 function setChat(open){chatOpen=open;$('chat').hidden=!open;$('chatBtn').setAttribute('aria-expanded',open?'true':'false');
-  if(open){unread=0;$('chatBadge').hidden=true;const log=$('chatLog');log.scrollTop=log.scrollHeight;if(matchMedia('(pointer:fine)').matches)$('chatIn').focus();}}
+  if(open){unread=0;$('chatBadge').hidden=true;const log=$('chatLog');log.scrollTop=log.scrollHeight;if(matchMedia('(pointer:fine)').matches)$('chatIn').focus({preventScroll:true});}}
 function renderTags(){const box=$('tags'),ox=cv.offsetLeft,oy=cv.offsetTop,seen=new Set();
   {const bt=Math.round(oy+WALL*PX+8)+'px',bn=$('banner');if(bn.style.top!==bt)bn.style.top=bt;}
   TAGS.forEach(tg=>{seen.add(tg.key);let el=tagEls.get(tg.key);
