@@ -40,6 +40,14 @@ header p{margin:0;color:var(--mute)}
 #scene{image-rendering:pixelated;display:block}
 #banner{position:absolute;top:63%;left:50%;transform:translateX(-50%);font:clamp(13px,3vw,20px) "Press Start 2P",monospace;color:var(--gold);text-shadow:3px 3px 0 #0a0c19;white-space:nowrap;pointer-events:none;text-align:center}
 #bar{height:6px;background:var(--gold);width:0;margin:6px auto 0}
+#ritual{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px;font:11px "Press Start 2P",monospace;color:var(--mute)}
+#stars{display:flex;gap:3px}#stars i{width:12px;height:12px;display:block;background:#33245a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+#stars i.on{background:var(--gold)}
+#winMsg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:clamp(16px,4.4vw,34px) "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;pointer-events:none;
+  text-shadow:0 0 12px #ffd84a,3px 3px 0 #3a137a,-2px -2px 0 #3a137a;z-index:1}
+@media (prefers-reduced-motion:no-preference){#winMsg:not([hidden]){animation:wpop .6s steps(6) both,wglow 1s steps(2) .6s infinite}}
+@keyframes wpop{from{transform:translateX(-50%) scale(.2);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes wglow{50%{color:#fff6c8}}
 .role{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 4px}
 .role b{font-family:"Press Start 2P",monospace;font-weight:400;font-size:11px}
 #roleTxt{color:var(--mute)}
@@ -71,7 +79,7 @@ ul{list-style:none;margin:0;padding:0}
 @media (orientation:landscape) and (max-height:520px){
   .wrap{padding:6px 10px}header{margin-bottom:4px}h1{font-size:13px}header p{font-size:12px}.btn.snd{min-height:36px}
   .cab{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start;padding:6px}
-  #stage{grid-column:1;grid-row:1/span 5;min-height:0}#bar{grid-column:1;grid-row:6}
+  #stage{grid-column:1;grid-row:1/span 5;min-height:0}#bar{grid-column:1;grid-row:6}#ritual{grid-column:1;grid-row:7}
   .role,.lobby,.pad,#say{grid-column:2}.role{margin-top:0;padding:2px}.role span{font-size:13px}
   .pad{grid-template-columns:repeat(3,minmax(0,1fr))}.pad button{min-height:50px}.pad button .k{display:none}}
 </style>
@@ -84,7 +92,7 @@ ul{list-style:none;margin:0;padding:0}
   </header>
 
   <div class="cab">
-    <div id="stage"><canvas id="scene" width="200" height="140" aria-label="Oyun sahnesi"></canvas><div id="banner"></div><div id="tags"></div>
+    <div id="stage"><canvas id="scene" width="200" height="140" aria-label="Oyun sahnesi"></canvas><div id="banner"></div><div id="tags"></div><div id="winMsg" hidden>AYİN BAŞARILI!</div>
       <div class="dlgwrap" id="dlg" hidden>
       <div class="warn" role="note"><span class="flm" aria-hidden="true"></span><p>Maviko'nun dediklerini <b>2 saniye</b> içinde yap, yoksa <b>yanarsın!</b></p></div>
       <form class="dlg" id="dlgForm">
@@ -95,6 +103,7 @@ ul{list-style:none;margin:0;padding:0}
         <div class="row"><button class="btn" type="submit">Başla</button><button class="btn ghost" type="button" id="dlgX">Vazgeç</button></div>
       </form></div></div>
     <div id="bar"></div>
+    <div id="ritual" aria-live="polite"><span>Ayin</span><span id="stars"></span><span id="ritN"></span></div>
     <div class="role"><b id="roleName">İZLEYİCİ</b><span id="roleTxt">Oyuna katıl'a bas, adını yaz.</span></div>
     <div class="lobby" id="lobby">
       <button class="btn" id="joinBtn">Oyuna katıl</button>
@@ -120,6 +129,7 @@ ul{list-style:none;margin:0;padding:0}
         <li><strong>Kapüşonlular</strong> 2 saniye içinde aynı tuşa basmalı. Sola/sağa komutunda Maviko yerinde 3 tur döner, kapüşonlular dönerek çemberin çeyreği kadar ilerler. Ulu komutunda herkes başını kaldırıp ulur.</li>
         <li><strong>Yanlış tuşa basan ya da geç kalan</strong> 5 saniye kırmızı ateşle kaplanır ve kıpırdayamaz.</li>
         <li>Maviko ayrılırsa sıradaki en eski oyuncu Maviko olur.</li>
+        <li><strong>Ayin:</strong> Maviko'nun art arda 10 komutuna bütün müridler doğru uyarsa ayin başarılı olur. Biri bile yanarsa sayaç sıfırlanır.</li>
         <li>Ayrı bir oda açmak için linkin sonuna <strong>#oda-adi</strong> ekle; aynı linki açanlar aynı odada oynar.</li>
       </ul>
     </section>
@@ -286,6 +296,10 @@ function sfx(kind,key){
     for(let i=0;i<10;i++)setTimeout(()=>{if(AU.ctx)whoosh(.05,.35,3000,5000);},100+Math.random()*1100);}
   else if(kind==='howl')voice({f0:[[0,220*p],[.35,330*p],[1.3,350*p],[1.8,230*p]],vow:[[0,'u'],[.5,'o'],[1.3,'u'],[1.8,'u']],dur:1.9,vol:.9,vib:7});
   else if(kind==='howlcat')voice({f0:[[0,420],[.35,640],[1.3,660],[1.8,440]],vow:[[0,'u'],[.5,'o'],[1.3,'u'],[1.8,'u']],dur:1.9,vol:.85,vib:9});
+  else if(kind==='win'){const ac=AU.ctx,t0=ac.currentTime+.05;
+    [62,66,69,74,78,81,86].forEach((m,i)=>[[1,.07,2.6],[2.76,.025,1.2]].forEach(([mm,v,d])=>osc('sine',NOTE(m)*mm,t0+i*.13,d,v,AU.sfx)));
+    [[220,'a'],[277,'a'],[330,'o']].forEach(([f,v])=>voice({f0:[[0,f],[2.4,f*1.01]],vow:[[0,v],[2.4,'a']],dur:2.6,vol:.45,vib:5}));
+    whoosh(2.5,.18,800,5000);}
   else if(kind==='meow')voice({f0:[[0,520],[.15,780],[.45,470]],vow:[[0,'i'],[.15,'a'],[.45,'u']],dur:.5,vol:.9,vib:10});
 }
 
@@ -298,8 +312,8 @@ function press(c){
   flash(c);
   if(ps[0]===me){ // kedi
     if(now<catReady){say('Bekle… komut süresi bitmedi');return;}
-    cmdN++;catReady=now+WINDOW+600;setPres({cmd:{n:cmdN,t:c}});
-    bots.forEach(b=>{if(b.burnUntil>now)return;const d=350+Math.random()*1300,ok=Math.random()<.78;
+    cmdN++;catReady=now+WINDOW+800;const at=NOW();setPres({cmd:{n:cmdN,t:c,at}});{const n=cmdN;setTimeout(()=>evalCmd(n,at),WINDOW+700);}
+    bots.forEach(b=>{if(b.burnUntil>now)return;const d=350+Math.random()*1300,ok=Math.random()<.96;
       setTimeout(()=>{const t2=performance.now();
         if(ok){if(c==='left')b.slot=(b.slot+STEP)%SLOTS;else if(c==='right')b.slot=(b.slot+SLOTS-STEP)%SLOTS;else b.act={n:(b.act?b.act.n:0)+1,t:c};}
         else{b.burnUntil=t2+BURN;}
@@ -315,6 +329,17 @@ function press(c){
     else{actN++;setPres({act:{n:actN,t:c}});}
     setPres({slot,res:{n:win.n,ok:true}});say('Doğru!');
   }else burn(win.n,'Yanlış tuş!');
+}
+const RIT=10;let streak=0,winN=0,celebT0=-1e9;
+const NOW=()=>room&&room.now?room.now():Date.now();
+function evalCmd(n,at){
+  const ps=players(),me=ps.find(p=>p.sameTab);if(!me||ps[0]!==me)return;
+  const res=ps.slice(1).filter(p=>!(p.presence.j>at)).map(p=>p.presence.res).concat(bots.map(b=>b.res));
+  if(!res.length)return;
+  const allOk=res.every(r=>r&&r.n===n&&r.ok);
+  streak=allOk?streak+1:0;
+  if(streak>=RIT){winN++;setPres({streak:RIT,win:winN});streak=0;setTimeout(()=>{if(players()[0]&&players()[0].sameTab)setPres({streak});},6500);}
+  else setPres({streak});
 }
 function burn(n,why){burnUntil=performance.now()+BURN;burnN++;setPres({burn:burnN,res:{n,ok:false}});say(why+' 5 saniye yanıyorsun',true);}
 function flash(c){document.querySelectorAll('.pad button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));clearTimeout(flash.t);flash.t=setTimeout(()=>document.querySelectorAll('.pad button.on').forEach(b=>b.classList.remove('on')),200);}
@@ -382,8 +407,8 @@ function floor(t){
   // ayin çemberi
   const oy=CY+4;
   glowDisc(CX,oy,60,29,'#2a1356',.55+.2*pulse);
-  const c1=pulse>.5?'#b07cff':'#8a4dff';
-  ell(CX,oy,58,28,260,c1,0);ell(CX,oy,48,23,220,'#6a2bd9',0);ell(CX,oy,30,14,140,c1,0);
+  const gold=t-celebT0<6500;const c1=gold?(pulse>.5?'#fff6c8':'#ffd84a'):pulse>.5?'#b07cff':'#8a4dff';
+  ell(CX,oy,58,28,260,c1,0);ell(CX,oy,48,23,220,gold?'#ff8a1a':'#6a2bd9',0);ell(CX,oy,30,14,140,c1,0);
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2+s*.25,gx=Math.round(CX+Math.cos(a)*53)-1,gy=Math.round(oy+Math.sin(a)*25.5)-1,gl=GLYPH[i%GLYPH.length];
     g.fillStyle=(i+Math.floor(s*3))%5===0?'#ffd84a':'#c9a2ff';gl.forEach((v,k)=>{if(v)g.fillRect(gx+k%3,gy+Math.floor(k/3),1,1);});}
   const pts=[...Array(8)].map((_,i)=>{const a=i/8*Math.PI*2-s*.15;return[CX+Math.cos(a)*47,oy+Math.sin(a)*22.5];});
@@ -395,6 +420,16 @@ function floor(t){
     g.fillStyle='#0a0712';g.fillRect(b.x-w/2-1|0,b.y-1,w+2,5);g.fillStyle='#4b3a86';g.fillRect(b.x-(w>>1),b.y-1,w,1);g.fillStyle='#2e2250';g.fillRect(b.x-(w>>1),b.y,w,2);g.fillStyle='#1d1533';g.fillRect(b.x-1,b.y+2,3,3);
     flame(b.x,b.y-2,w,b.big?19:12,FLAME[b.hue],s,i*3.1);});
 }
+const STARS=[...Array(70)].map((_,i)=>({x:Math.random()*W,y:Math.random()*H,ph:Math.random()*6,sp:3+Math.random()*5,big:Math.random()<.3}));
+function starfield(t){const p=(t-celebT0)/1000,fade=p<5.5?1:Math.max(0,(6.5-p));
+  STARS.forEach(st=>{const tw=Math.sin(p*st.sp+st.ph);if(tw<.1||Math.random()>fade)return;
+    const x=Math.round(st.x),y=Math.round(st.y-p*4*(st.big?.5:1)),r=st.big&&tw>.6?2:1;
+    g.fillStyle=tw>.7?'#ffffff':'#ffd84a';g.fillRect(x,y,1,1);g.fillStyle=tw>.7?'#ffd84a':'#c9a2ff';
+    for(let k=1;k<=r;k++){g.fillRect(x-k,y,1,1);g.fillRect(x+k,y,1,1);g.fillRect(x,y-k,1,1);g.fillRect(x,y+k,1,1);}});
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2+p*.8,rr=(p*30+i*7)%70;g.fillStyle=i%2?'#ffd84a':'#fff6c8';
+    g.fillRect(Math.round(CX+Math.cos(a)*rr*1.6),Math.round(CY+4+Math.sin(a)*rr*.75-p*3),1,1);}}
+let celebMs=-1e9;
+function celebrate(t){celebT0=t;celebMs=performance.now();sfx('win','cat');say('AYİN BAŞARILI! Yıldızlar sizinle.');}
 function overlay(t){
   const s=t/1000,dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
   // sis
@@ -405,6 +440,7 @@ function overlay(t){
     e.life-=dt;e.x+=(e.vx+Math.sin(s*3+e.max*9)*4)*dt;e.y+=e.vy*dt;
     if(e.life>0&&(e.life/e.max>.25||Math.floor(s*12)%2)){g.fillStyle=e.col;g.fillRect(Math.round(e.x),Math.round(e.y),1,1);}});
   g.drawImage(bgStatic.v,0,0);
+  if(t-celebT0<6500)starfield(t);
 }
 let PX=3;const TAGS=[],tagEls=new Map();
 function renderTags(){const box=$('tags'),ox=cv.offsetLeft,oy=cv.offsetTop,seen=new Set();
@@ -473,7 +509,8 @@ function frame(t){
       if(k.cmdN===undefined)k.cmdN=c.n;
       else if(c.n!==k.cmdN){k.cmdN=c.n;k.cmdType=c.t;k.cmdT0=t;k.cmdNow=now;sfx(c.t==='howl'?'howlcat':'meow','cat');
         if(me&&!iAmCat){if(burnUntil>now)say('Yanıyorsun, bu komutu kaçırdın',true);else win={n:c.n,t:c.t,deadline:now+WINDOW,done:false};}}
-    }else if(k.cmdN===undefined)k.cmdN=null;}
+    }else if(k.cmdN===undefined)k.cmdN=null;
+    const wv=cat.presence.win??null;if(!('winN' in k))k.winN=wv;else if(wv!==k.winN){k.winN=wv;if(wv)celebrate(t);}}
   if(win&&!win.done&&now>win.deadline){win.done=true;burn(win.n,'Geç kaldın!');}
   if(burnUntil&&now>burnUntil){burnUntil=0;setPres({burn:null});say('Ateş söndü, oyuna dön!');}
   if(!me&&win)win=null;
@@ -507,6 +544,10 @@ function ui(ps,cat,me,iAmCat,ents,now){
   if(iAmCat&&cat){const k=tr(cat.peer);const n=myPres.cmd&&myPres.cmd.n;
     if(n&&ents.length){const ok=ents.filter(e=>e.res&&e.res.n===n&&e.res.ok).length,bad=ents.filter(e=>e.res&&e.res.n===n&&!e.res.ok).length;rt+=' · Son komut: '+ok+' uydu, '+bad+' yandı';}}
   $('roleTxt').textContent=rt;
+  {const sv=cat&&typeof cat.presence.streak==='number'?Math.max(0,Math.min(RIT,cat.presence.streak|0)):0;
+   if(ui.sv!==sv){ui.sv=sv;$('stars').innerHTML=Array.from({length:RIT},(_,i)=>'<i class="'+(i<sv?'on':'')+'"></i>').join('');$('ritN').textContent=sv+'/'+RIT;}
+   $('ritual').style.visibility=cat?'visible':'hidden';}
+  $('winMsg').hidden=performance.now()-celebMs>6500;
   $('joinBtn').hidden=!!me;if(me)$('dlg').hidden=true;$('leaveBtn').hidden=!me;
   $('botBtn').hidden=!(iAmCat&&ps.length===1);$('botBtn').textContent=bots.length?'Botları kaldır':'Pratik botları';
   document.querySelectorAll('.pad button').forEach(b=>b.disabled=!me);
