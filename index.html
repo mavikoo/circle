@@ -22,7 +22,7 @@ h2{font-size:13px;margin-bottom:12px}
 header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
 header p{margin:0;color:var(--mute)}
 .cab{background:var(--panel);border:4px solid var(--edge);box-shadow:0 0 0 4px #06040b,0 0 60px #6a2bd955,0 18px 40px #0008;padding:10px}
-#stage{position:relative;display:grid;place-items:center;background:#06040b;min-height:220px;overflow:hidden}
+#stage{position:relative;display:grid;place-items:center;background:#06040b;min-height:160px;overflow:hidden}
 #tags{position:absolute;inset:0;pointer-events:none}
 .tag{position:absolute;transform:translate(-50%,-100%);font:600 13px/1.2 "Pixelify Sans",sans-serif;color:#efe9ff;background:rgba(8,5,16,.72);padding:1px 5px;white-space:nowrap;border:1px solid #33245a}
 .tag.me{color:#ffd84a;border-color:#ffd84a}.tag.cat{color:#8fc0ff}.tag.f{color:#ff6a4a;border-color:#ff3b1f}
@@ -65,6 +65,15 @@ ul{list-style:none;margin:0;padding:0}
 .rules li{padding:4px 0;color:var(--mute)}.rules strong{color:var(--ink)}
 #net{font-size:14px;color:var(--mute);margin:0}
 .hd{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.btn.snd{min-height:44px;font-size:10px;padding:6px 12px}
+@media(max-width:600px){.wrap{padding:10px 6px}.cab{padding:4px;border-width:3px}header{margin-bottom:8px}header p{font-size:13px}
+  .pad{gap:5px}.pad button{min-height:60px;font-size:14px;padding:6px 2px}.pad button .k{display:none}.role{padding:6px 2px}.role span{font-size:14px}
+  .lobby{margin-top:6px}.btn{font-size:11px}}
+@media (orientation:landscape) and (max-height:520px){
+  .wrap{padding:6px 10px}header{margin-bottom:4px}h1{font-size:13px}header p{font-size:12px}.btn.snd{min-height:36px}
+  .cab{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start;padding:6px}
+  #stage{grid-column:1;grid-row:1/span 5;min-height:0}#bar{grid-column:1;grid-row:6}
+  .role,.lobby,.pad,#say{grid-column:2}.role{margin-top:0;padding:2px}.role span{font-size:13px}
+  .pad{grid-template-columns:repeat(3,minmax(0,1fr))}.pad button{min-height:50px}.pad button .k{display:none}}
 </style>
 </head>
 <body>
@@ -93,17 +102,17 @@ ul{list-style:none;margin:0;padding:0}
       <button class="btn ghost" id="leaveBtn" hidden>Ayrıl</button>
     </div>
     <div class="pad" role="group" aria-label="Komutlar">
-      <button data-c="left">◀<small>Sola · A</small></button>
-      <button data-c="jump">▲<small>Zıpla · W</small></button>
-      <button data-c="crouch">▼<small>Eğil · S</small></button>
-      <button data-c="right">▶<small>Sağa · D</small></button>
-      <button data-c="howl">♪<small>Ulu · U</small></button>
+      <button data-c="left">◀<small>Sola<span class="k"> · A</span></small></button>
+      <button data-c="jump">▲<small>Zıpla<span class="k"> · W</span></small></button>
+      <button data-c="crouch">▼<small>Eğil<span class="k"> · S</span></small></button>
+      <button data-c="right">▶<small>Sağa<span class="k"> · D</span></small></button>
+      <button data-c="howl">♪<small>Ulu<span class="k"> · U</span></small></button>
     </div>
     <p id="say" aria-live="polite"></p>
   </div>
 
   <div class="grid">
-    <section><h2>Oyuncular</h2><ul id="list"></ul></section>
+    <section><h2>Müridler</h2><ul id="list"></ul></section>
     <section><h2>Nasıl oynanır</h2>
       <ul class="rules">
         <li><strong>İlk katılan Maviko olur</strong>, yani mavi kedi. Sonra gelenler kapüşonlu olarak çembere eklenir.</li>
@@ -514,10 +523,27 @@ function ui(ps,cat,me,iAmCat,ents,now){
 requestAnimationFrame(frame);
 
 const stage=$('stage');
-const fit=new ResizeObserver(()=>{const s=Math.max(2,Math.floor((stage.clientWidth-8)/W));PX=s;cv.style.width=W*s+'px';cv.style.height=H*s+'px';});
-fit.observe(stage);
+const LAND=matchMedia('(orientation:landscape) and (max-height:520px)');
+function fitStage(){const vh=(window.visualViewport?visualViewport.height:innerHeight),vw=(window.visualViewport?visualViewport.width:innerWidth);
+  let s=LAND.matches?Math.min((vw*.6)/W,(vh-56)/H):(stage.clientWidth-2)/W;if(s>=2)s=Math.floor(s);s=Math.max(1,s);
+  PX=s;cv.style.width=Math.round(W*s)+'px';cv.style.height=Math.round(H*s)+'px';}
+const fit=new ResizeObserver(fitStage);fit.observe(stage);addEventListener('resize',fitStage);try{LAND.addEventListener('change',fitStage);}catch(e){}addEventListener('orientationchange',()=>setTimeout(fitStage,200));
 
-$('sndBtn').onclick=()=>{initAudio();setSound(!AU.on);};setSound(AU.on);
+$('sndBtn').onclick=()=>{unlockAudio();setSound(!AU.on);};setSound(AU.on);
+/* mobil ses kilidi: iOS/Android sesi ancak dokunma bitince açar */
+function silentWav(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  initAudio();const ac=AU.ctx;if(!ac)return;
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  try{const bf=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=bf;src.connect(ac.destination);src.start(0);}catch(e){}
+  try{if(!AU.tag){AU.tag=new Audio(silentWav());AU.tag.loop=true;AU.tag.setAttribute('playsinline','');}if(AU.tag.paused)AU.tag.play().catch(()=>{});}catch(e){}
+}
+['pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});});
 /* ---------- oda bağlantısı ---------- */
 const ROOM=(location.hash.slice(1).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24))||'ana';
 const FBV='10.12.2';
