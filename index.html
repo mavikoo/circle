@@ -126,8 +126,9 @@ ul{list-style:none;margin:0;padding:0}
   .pad button small{color:#efe7ff}
   .pad button.on,.pad button:active{background:rgba(61,123,224,.7)}
   .grid{padding:14px 10px 24px;margin-top:0}
-  #chat{left:8px;right:8px;width:auto;top:auto;bottom:156px;height:40%;background:rgba(14,9,28,.55);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
-  .lobby .chatb[aria-expanded=true]{background:rgba(61,123,224,.75)}}
+  #chat{left:auto;right:8px;width:62%;top:auto;bottom:156px;height:32%;background:rgba(14,9,28,.55);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .lobby .chatb[aria-expanded=true]{background:rgba(61,123,224,.75)}
+  #chatLog{font-size:13px;padding:6px 8px}#chatForm{padding:5px;gap:5px}#chatIn{min-height:36px;padding:4px 6px}#chatForm .btn{min-height:36px;padding:4px 8px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -281,7 +282,7 @@ $('chatBtn').onclick=()=>setChat(!chatOpen);
 $('chatIn').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();setChat(false);$('chatBtn').focus();}});
 $('chatForm').onsubmit=e=>{e.preventDefault();const inp=$('chatIn'),text=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!text)return;
   if(typeof myPres.j!=='number'){inp.value='';inp.placeholder='Yazmak için önce oyuna katıl';return;}
-  const n=performance.now();if(n-lastSend<700)return;lastSend=n;myMsgN++;setPres({msg:{n:myMsgN,t:text,at:NOW()}});inp.value='';};
+  const n=performance.now();if(n-lastSend<700)return;lastSend=n;myMsgN++;setPres({msg:{n:myMsgN,t:text,at:NOW()}});inp.value='';if(matchMedia('(max-width:600px), (pointer:coarse)').matches){inp.blur();setChat(false);}};
 $('leaveBtn').onclick=()=>{setPres({j:null,slot:null,burn:null,act:null,res:null,cmd:null});bots=[];win=null;burnUntil=0;};
 $('botBtn').onclick=()=>{
   if(bots.length){bots=[];return;}
