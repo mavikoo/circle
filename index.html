@@ -52,6 +52,18 @@ header p{margin:0;color:var(--mute)}
 @keyframes rpop{40%{transform:scale(1.14)}}@keyframes tw{50%{background:#fff6c8}}
 #stars{display:flex;gap:4px}#stars i{width:18px;height:18px;display:block;background:#33245a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 #stars i{background:#3d2b70}#stars i.on{background:var(--gold)}
+#vote{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:min(92%,440px);background:rgba(10,6,22,.86);border:3px solid #c9a2ff;box-shadow:0 0 0 3px #06040b,0 0 24px rgba(138,77,255,.55);padding:10px 12px;z-index:6;text-align:center;color:var(--ink)}
+#vote p{margin:0 0 8px;font:12px/1.6 "Press Start 2P",monospace;color:var(--gold)}
+#vote .vt{height:6px;background:#1a1229;margin:0 0 8px}#vote .vt i{display:block;height:100%;background:linear-gradient(90deg,#ff3b14,#ffd84a)}
+#voteRes{font-size:14px;line-height:1.5;margin:0 0 8px;max-height:7.5em;overflow:auto}#voteRes:empty{display:none}
+#voteRes .y{color:#7dff9a}#voteRes .n{color:#ff6a5a}#voteRes .w{color:var(--mute)}
+#voteRes .sum{font:11px "Press Start 2P",monospace;margin-bottom:4px;color:var(--ink)}
+#vote .vbtns{display:flex;gap:8px;justify-content:center}#vote .vbtns[hidden]{display:none}
+#vote .vbtns .btn{flex:1;min-height:44px;font-size:11px}#vote .btn.sel{outline:3px solid var(--gold);outline-offset:2px}
+#vYes{background:#2f8a4a;border-bottom-color:#164a26}#vNo{background:#a8321f;border-bottom-color:#561409}
+#endMsg{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:clamp(14px,3.6vw,28px) "Press Start 2P",monospace;color:#ff6a5a;white-space:nowrap;pointer-events:none;text-shadow:3px 3px 0 #06040b,0 0 14px #7a1408;z-index:5;text-align:center;line-height:1.8}
+#endMsg small{display:block;font-size:.45em;color:var(--ink)}
+@media (max-width:600px) and (orientation:portrait){#vote{bottom:150px;padding:8px}#vote p{font-size:10px}}
 #winMsg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:clamp(16px,4.4vw,34px) "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;pointer-events:none;
   text-shadow:0 0 12px #ffd84a,3px 3px 0 #3a137a,-2px -2px 0 #3a137a;z-index:1}
 @media (prefers-reduced-motion:no-preference){#winMsg:not([hidden]){animation:wpop .6s steps(6) both,wglow 1s steps(2) .6s infinite}}
@@ -139,7 +151,10 @@ ul{list-style:none;margin:0;padding:0}
   </header>
 
   <div class="cab">
-    <div id="stage"><canvas id="scene" width="240" height="180" aria-label="Oyun sahnesi"></canvas><div id="banner"></div><div id="tags"></div><div id="winMsg" hidden>AYİN BAŞARILI!</div>
+    <div id="stage"><canvas id="scene" width="240" height="180" aria-label="Oyun sahnesi"></canvas><div id="banner"></div><div id="tags"></div><div id="winMsg" hidden>AYİN BAŞARILI!</div><div id="endMsg" hidden></div>
+      <div id="vote" hidden role="dialog" aria-live="polite"><p id="voteQ"></p><div class="vt"><i id="voteT"></i></div><div id="voteRes"></div>
+        <div class="vbtns" id="voteBtns"><button class="btn" id="vYes">Evet</button><button class="btn" id="vNo">Hayır</button></div>
+        <div class="vbtns" id="decBtns" hidden><button class="btn" id="dNew">Yeni ayin başlat</button><button class="btn ghost" id="dEnd">Ayini sonlandır</button></div></div>
       <div id="chat" hidden role="dialog" aria-label="Sohbet"><div id="chatLog" aria-live="polite"><p class="cnote">Mesajlar burada görünür.</p></div>
         <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"><button class="btn" type="submit">Gönder</button></form></div>
       <div class="dlgwrap" id="dlg" hidden>
@@ -316,7 +331,8 @@ $('chatIn').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault
 $('chatForm').onsubmit=e=>{e.preventDefault();const inp=$('chatIn'),text=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!text)return;
   if(typeof myPres.j!=='number'){inp.value='';inp.placeholder='Yazmak için önce oyuna katıl';return;}
   const n=performance.now();if(n-lastSend<700)return;lastSend=n;myMsgN++;setPres({msg:{n:myMsgN,t:text,at:NOW()}});inp.value='';if(matchMedia('(max-width:600px), (pointer:coarse)').matches){inp.blur();setChat(false);}};
-$('leaveBtn').onclick=()=>{setPres({j:null,slot:null,burn:null,act:null,res:null,cmd:null});bots=[];win=null;burnUntil=0;};
+function leaveGame(){setPres({j:null,slot:null,burn:null,act:null,res:null,cmd:null,vote:null,dec:null});bots=[];win=null;burnUntil=0;}
+$('leaveBtn').onclick=leaveGame;
 $('botBtn').onclick=()=>{
   if(bots.length){bots=[];return;}
   bots=[2,7,12,17].map((s,i)=>({id:'bot'+i,nick:'Bot '+(i+1),slot:s,j:NOW()+i*700,burnUntil:0,act:null,res:null}));
@@ -446,6 +462,7 @@ function press(c){
   if(!me)return;
   flash(c);
   if(ps[0]===me){ // kedi
+    if(VS.block){say('Önce müridlerin oyuna göre karar ver');return;}
     if(now<catReady){say('Bekle… komut süresi bitmedi');return;}
     cmdN++;catReady=now+WINDOW+800;const at=NOW();setPres({cmd:{n:cmdN,t:c,at}});{const n=cmdN;setTimeout(()=>evalCmd(n,at),WINDOW+700);}
     bots.forEach(b=>{if(b.burnUntil>now)return;const d=350+Math.random()*1300,ok=Math.random()<.96;
@@ -473,7 +490,7 @@ function evalCmd(n,at){
   if(!res.length)return;
   const allOk=res.every(r=>r&&r.n===n&&r.ok);
   streak=allOk?streak+1:0;
-  if(streak>=RIT){winN++;setPres({streak:RIT,win:winN});streak=0;setTimeout(()=>{if(players()[0]&&players()[0].sameTab)setPres({streak});},6500);}
+  if(streak>=RIT){winN++;setPres({streak:RIT,win:winN,winAt:NOW()});streak=0;setTimeout(()=>{if(players()[0]&&players()[0].sameTab)setPres({streak});},6500);}
   else setPres({streak});
 }
 const BOTTOM=SLOTS/4;
@@ -730,6 +747,57 @@ function starfield(t){const p=(t-celebT0)/1000,fade=p<5.5?1:Math.max(0,(6.5-p));
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2+p*.8,rr=(p*30+i*7)%70;g.fillStyle=i%2?'#ffd84a':'#fff6c8';
     g.fillRect(Math.round(CX+Math.cos(a)*rr*1.6),Math.round(CY+4+Math.sin(a)*rr*.75-p*3),1,1);}}
 let celebMs=-1e9;
+
+/* ---------- yeni ayin oylaması (aslan başı kaldırıldıktan 5 sn sonra) ---------- */
+const VOTE0=26,VLEN=5,VOTE1=VOTE0+VLEN;
+const VS={w:null,block:false,decW:null,endMs:-1e9,newMs:-1e9,shown:''};
+function castVote(v){const ps=players(),me=ps.find(p=>p.sameTab);if(!me||ps[0]===me||VS.w==null||!VS.open)return;initAudio();setPres({vote:{w:VS.w,v}});sfx('chat','me');}
+$('vYes').onclick=()=>castVote(1);$('vNo').onclick=()=>castVote(0);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!VS.open)return;const k=e.key.toLowerCase();if(k==='e'){e.preventDefault();castVote(1);}else if(k==='h'){e.preventDefault();castVote(0);}});
+function decide(a){const ps=players(),me=ps.find(p=>p.sameTab);if(!me||ps[0]!==me||VS.w==null)return;initAudio();if(a==='new'){streak=0;setPres({dec:{w:VS.w,a},streak:0});}else setPres({dec:{w:VS.w,a}});}
+$('dNew').onclick=()=>decide('new');$('dEnd').onclick=()=>decide('end');
+function voteTick(t,ps,cat,me,iAmCat,ents,now){
+  const k=cat?tr(cat.peer):null,w=k&&k.winN!=null?k.winN:null,wa=cat&&cat.presence.winAt,p=typeof wa==='number'?(NOW()-wa)/1000:(t-celebT0)/1000;
+  // karar geldi mi?
+  const dec=cat&&cat.presence.dec;
+  if(dec&&dec.w===w&&VS.decW!==w){VS.decW=w;
+    if(dec.a==='new'){VS.newMs=now;sfx('win','cat');say('Maviko yeni bir ayin başlattı!');}
+    else{VS.endMs=now;sfx('burn','cat');say('Maviko ayini sonlandırdı.',true);
+      if(me){bots=[];if(iAmCat)setTimeout(leaveGame,1500);else leaveGame();}}}
+  const decided=VS.decW!=null&&VS.decW===w;
+  const active=w!=null&&p>=VOTE0&&p<VOTE0+120&&!decided;
+  VS.w=active?w:null;VS.open=active&&p<VOTE1&&me&&!iAmCat;VS.block=!!(active&&iAmCat);
+  // botlar oy verir (Maviko'nun ekranında)
+  if(active&&iAmCat)bots.forEach(b=>{if(!b.vote||b.vote.w!==w){if(b.vAt==null||b.vW!==w){b.vW=w;b.vAt=VOTE0+.6+Math.random()*3.6;}if(p>=b.vAt)b.vote={w,v:Math.random()<.8?1:0};}});
+  // bitiş/yeni ayin yazısı
+  const em=$('endMsg'),eAge=now-VS.endMs,nAge=now-VS.newMs;
+  if(eAge<6000){em.hidden=false;em.style.color='#ff6a5a';em.innerHTML='AYİN SONA ERDİ<small>Maviko ayini sonlandırdı</small>';}
+  else if(nAge<3500){em.hidden=false;em.style.color='var(--gold)';em.innerHTML='YENİ AYİN BAŞLIYOR!<small>Maviko\'nun komutlarını bekleyin</small>';}
+  else em.hidden=true;
+  const box=$('vote');
+  if(!active){box.hidden=true;VS.shown='';return;}
+  const voting=p<VOTE1,left=Math.max(0,VOTE1-p);
+  box.hidden=false;$('voteT').style.width=voting?(left/VLEN*100)+'%':'0';
+  if(voting&&VS.shown!=='v'+w){VS.shown='v'+w;if(!iAmCat)sfx('chat','cat');}
+  const mv=me&&me.presence.vote&&me.presence.vote.w===w?me.presence.vote.v:null;
+  let q,res='';
+  const voters=ents;
+  const yes=voters.filter(e=>e.vote&&e.vote.w===w&&e.vote.v===1),no=voters.filter(e=>e.vote&&e.vote.w===w&&e.vote.v===0),none=voters.filter(e=>!(e.vote&&e.vote.w===w));
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  if(iAmCat){
+    q=voting?'Müridler oy veriyor… '+Math.ceil(left)+' sn':'Oylama bitti! Kararını ver:';
+    res='<div class="sum"><span class="y">EVET '+yes.length+'</span> · <span class="n">HAYIR '+no.length+'</span> · <span class="w">CEVAPSIZ '+none.length+'</span></div>'+
+      voters.map(e=>{const v=e.vote&&e.vote.w===w?e.vote.v:null;return '<span class="'+(v===1?'y':v===0?'n':'w')+'">'+esc(e.nick)+(v===1?' ✓':v===0?' ✗':(voting?' …':' –'))+'</span>';}).join(' &nbsp; ');
+    if(!voting&&VS.shown!=='r'+w){VS.shown='r'+w;sfx('chat','cat');}
+  }else if(me){
+    q=voting?'Yeni bir ayine başlamak istiyor musun? '+Math.ceil(left)+' sn':
+      (mv===1?'Oyun: EVET. ':mv===0?'Oyun: HAYIR. ':'Oy vermedin. ')+"Maviko'nun kararı bekleniyor…";
+  }else q=voting?'Müridler yeni ayin için oy veriyor…':"Maviko'nun kararı bekleniyor…";
+  $('voteQ').textContent=q;
+  if($('voteRes').innerHTML!==res)$('voteRes').innerHTML=res;
+  $('voteBtns').hidden=!(voting&&me&&!iAmCat);$('decBtns').hidden=!(iAmCat&&!voting);
+  $('vYes').classList.toggle('sel',mv===1);$('vNo').classList.toggle('sel',mv===0);
+}
 
 /* ---------- aslan sahnesi (ayin töreninden sonra) ---------- */
 const LION_IN=16,LION_STOP=18.6,LEAP=19.2,SLASH=19.6,HEAD_UP=20.1,BACK=21,SHOW_END=27,LION_END=28.2;
@@ -1049,8 +1117,8 @@ function frame(t){
   const ents=ps.slice(1).map(p=>{const pr=p.presence,kk=tr(p.peer);
     if(pr.burn!=null&&pr.burn!==kk.burnV){kk.burnV=pr.burn;kk.burnT0=now;}if(pr.burn==null)kk.burnV=null;
     const burning=p.sameTab?burnUntil>now:pr.burn!=null;
-    return{key:p.peer,slot:typeof pr.slot==='number'?((pr.slot%SLOTS)+SLOTS)%SLOTS:BOTTOM,act:pr.act,burning,left:p.sameTab?burnUntil-now:BURN-(now-(kk.burnT0||now)),me:!!p.sameTab,nick:clean(pr.nick),res:pr.res,j:pr.j};});
-  if(iAmCat)bots.forEach(b=>ents.push({key:b.id,slot:b.slot,act:b.act,burning:b.burnUntil>now,left:b.burnUntil-now,me:false,nick:b.nick,res:b.res,bot:true,j:b.j}));
+    return{key:p.peer,slot:typeof pr.slot==='number'?((pr.slot%SLOTS)+SLOTS)%SLOTS:BOTTOM,act:pr.act,burning,left:p.sameTab?burnUntil-now:BURN-(now-(kk.burnT0||now)),me:!!p.sameTab,nick:clean(pr.nick),res:pr.res,j:pr.j,vote:pr.vote};});
+  if(iAmCat)bots.forEach(b=>ents.push({key:b.id,slot:b.slot,act:b.act,burning:b.burnUntil>now,left:b.burnUntil-now,me:false,nick:b.nick,res:b.res,bot:true,j:b.j,vote:b.vote}));
   ents.forEach(e=>{const kk=tr(e.key);if(kk.wasB===undefined)kk.wasB=e.burning;else if(e.burning&&!kk.wasB){kk.boltT=t;kk.bolt=makeBolt();sfx('thunder',e.key);{const key=e.key;setTimeout(()=>sfx('burn',key),260);}if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let n=0;const sh=()=>{if(n++>4){cv.style.transform='';return;}cv.style.transform='translate('+((n%2?1:-1)*2)+'px,'+(n%2?-2:2)+'px)';setTimeout(sh,40);};sh();}if(cat&&!slapQ.includes(e.key)&&!(slap&&slap.key===e.key))slapQ.push(e.key);}kk.wasB=e.burning;});
   floor(t);
   const draw=ents.map(e=>{const kk=tr(e.key);return{y:kk.py!=null?kk.py:CY+Math.sin(kk.ang??slotAng(e.slot))*RY,f:()=>drawHood(e,t)};});
@@ -1061,6 +1129,7 @@ function frame(t){
   overlay(t);
   renderTags();
   chatPoll(ps);
+  voteTick(t,ps,cat,me,iAmCat,ents,now);
   ui(ps,cat,me,iAmCat,ents,now);
   requestAnimationFrame(frame);
 }
